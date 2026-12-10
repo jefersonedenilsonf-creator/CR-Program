@@ -1,11 +1,42 @@
 import tkinter as tk
-from tkinter import filedialog, messagebox
+from tkinter import filedialog, messagebox, ttk
+import os
 
 from comparar_carpetas import comparar_carpetas
+from Style import aplicar_estilos
+from PIL import Image, ImageTk
 
 ventana = tk.Tk()
 ventana.title("Comparador de archivos en carpetas")
 ventana.geometry("700x500")
+aplicar_estilos(ventana)
+
+ruta_imagen = os.path.join(
+    os.path.dirname(__file__),
+    "imagenes",
+    "logo.png"
+)
+
+marco_superior = ttk.Frame(ventana)
+marco_superior.pack(fill="x")
+
+marco_controles = ttk.Frame(marco_superior, padding=10)
+marco_controles.pack(side="left", fill="x", expand=True)
+
+marco_logo = tk.Frame(marco_superior, background="#1b2f62", width=300)
+marco_logo.pack(side="right", fill="y")
+
+if os.path.exists(ruta_imagen):
+    logo = Image.open(ruta_imagen)
+    logo.thumbnail((300, 200))
+    imagen = ImageTk.PhotoImage(logo)
+    etiqueta_imagen = tk.Label(
+        marco_logo,
+        image=imagen,
+        background="#1b2f62"
+    )
+    etiqueta_imagen.image = imagen
+    etiqueta_imagen.pack(anchor="ne", padx=10, pady=10)
 
 carpeta1 = tk.StringVar()
 carpeta2 = tk.StringVar()
@@ -38,45 +69,43 @@ def comparar():
     resultado.insert("1.0", texto)
 
 
-marco = tk.Frame(ventana, padx=10, pady=10)
-marco.pack(fill="x")
-
-tk.Label(marco, text="Carpeta 1").grid(
+ttk.Label(marco_controles, text="Carpeta 1").grid(
     row=0, column=0, sticky="w", pady=5
 )
-entrada1 = tk.Entry(marco, textvariable=carpeta1, width=70)
+entrada1 = ttk.Entry(marco_controles, textvariable=carpeta1, width=42)
 entrada1.grid(row=1, column=0, padx=5)
-tk.Button(
-    marco,
+ttk.Button(
+    marco_controles,
     text="Examinar",
     command=lambda: examinar_carpeta(carpeta1)
 ).grid(row=1, column=1)
 
-tk.Label(marco, text="Carpeta 2").grid(
+ttk.Label(marco_controles, text="Carpeta 2").grid(
     row=2, column=0, sticky="w", pady=5
 )
-entrada2 = tk.Entry(marco, textvariable=carpeta2, width=70)
+entrada2 = ttk.Entry(marco_controles, textvariable=carpeta2, width=42)
 entrada2.grid(row=3, column=0, padx=5)
-tk.Button(
-    marco,
+ttk.Button(
+    marco_controles,
     text="Examinar",
     command=lambda: examinar_carpeta(carpeta2)
 ).grid(row=3, column=1)
 
-tk.Button(
-    marco,
+ttk.Button(
+    marco_controles,
     text="Comparar",
+    style="Accent.TButton",
     command=comparar,
     width=20
 ).grid(row=4, column=0, pady=10, sticky="w")
 
-marco_resultado = tk.Frame(ventana, padx=10, pady=10)
+marco_resultado = ttk.Frame(ventana, padding=10)
 marco_resultado.pack(fill="both", expand=True)
 
 resultado = tk.Text(marco_resultado, wrap="none")
 resultado.pack(side="left", fill="both", expand=True)
 
-barra = tk.Scrollbar(
+barra = ttk.Scrollbar(
     marco_resultado,
     orient="vertical",
     command=resultado.yview
