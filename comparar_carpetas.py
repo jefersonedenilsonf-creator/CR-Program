@@ -51,9 +51,15 @@ def comparar_carpetas(carpeta1, carpeta2):
     resultado.append("=== Resultado ===")
     iguales = 0
     diferentes = 0
+    solo_en_1 = 0
+    solo_en_2 = 0
+
+    if not archivos1 and not archivos2:
+        resultado.append("No se encontraron archivos .json o .pdf en las carpetas.")
 
     for nombre in archivos1:
         if nombre not in hashes2:
+            solo_en_1 += 1
             resultado.append("SOLO EN 1  " + nombre)
         elif hashes1[nombre] == hashes2[nombre]:
             iguales += 1
@@ -66,12 +72,15 @@ def comparar_carpetas(carpeta1, carpeta2):
 
     for nombre in archivos2:
         if nombre not in hashes1:
+            solo_en_2 += 1
             resultado.append("SOLO EN 2  " + nombre)
 
     resultado.append("")
     resultado.append(
         "Iguales: " + str(iguales)
         + " | Diferentes: " + str(diferentes)
+        + " | Solo en carpeta 1: " + str(solo_en_1)
+        + " | Solo en carpeta 2: " + str(solo_en_2)
     )
     return "\n".join(resultado)
 
