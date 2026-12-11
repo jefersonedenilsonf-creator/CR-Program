@@ -40,6 +40,99 @@ if os.path.exists(ruta_imagen):
 
 carpeta1 = tk.StringVar()
 carpeta2 = tk.StringVar()
+ventana_resultados = None
+
+nombres_categorias = {
+    "IGUAL": "Archivos iguales",
+    "SOLO EN 1": "Archivos que solo existen en la carpeta 1",
+    "SOLO EN 2": "Archivos que solo existen en la carpeta 2",
+}
+
+prefijos_categorias = {
+    "IGUAL": "IGUAL",
+    "SOLO EN 1": "SOLO EXISTE EN LA CARPETA 1:",
+    "SOLO EN 2": "SOLO EXISTE EN LA CARPETA 2:",
+}
+
+
+def ver_archivos(categoria, archivos):
+    detalle = tk.Toplevel(ventana_resultados)
+    detalle.title(nombres_categorias[categoria])
+    detalle.geometry("720x350")
+    detalle.transient(ventana_resultados)
+    detalle.configure(background="#1b2f62")
+
+    ttk.Label(
+        detalle,
+        text="{}: {}".format(nombres_categorias[categoria], len(archivos)),
+        wraplength=680,
+    ).pack(anchor="w", padx=10, pady=8)
+
+    marco_lista = ttk.Frame(detalle, padding=(10, 0, 10, 10))
+    marco_lista.pack(fill="both", expand=True)
+
+    lista = tk.Listbox(
+        marco_lista,
+        background="#FFFFFF",
+        foreground="#1b2f62",
+        selectbackground="#1b2f62",
+        selectforeground="#FFFFFF",
+        font=("Segoe UI", 10),
+        relief="solid",
+        borderwidth=1,
+    )
+    lista.pack(side="left", fill="both", expand=True)
+    barra = ttk.Scrollbar(
+        marco_lista,
+        orient="vertical",
+        command=lista.yview
+    )
+    barra.pack(side="right", fill="y")
+    lista.configure(yscrollcommand=barra.set)
+    if archivos:
+        for archivo in archivos:
+            lista.insert(tk.END, archivo)
+    else:
+        lista.insert(tk.END, "No hay archivos en esta categoría.")
+
+    detalle.update_idletasks()
+    detalle.lift()
+
+
+def mostrar_resultados(categorias):
+    global ventana_resultados
+
+    if ventana_resultados is not None and ventana_resultados.winfo_exists():
+        ventana_resultados.destroy()
+
+    ventana_resultados = tk.Toplevel(ventana)
+    ventana_resultados.title("Resultados de comparación")
+    ventana_resultados.geometry("680x200")
+    ventana_resultados.transient(ventana)
+    ventana_resultados.configure(background="#1b2f62")
+
+    marco_resumen = ttk.LabelFrame(
+        ventana_resultados,
+        text="Resumen",
+        padding=10
+    )
+    marco_resumen.pack(fill="both", expand=True, padx=10, pady=10)
+
+    for fila, categoria in enumerate(nombres_categorias):
+        archivos = categorias[categoria]
+        ttk.Label(
+            marco_resumen,
+            text="{}: {}".format(nombres_categorias[categoria], len(archivos))
+        ).grid(row=fila, column=0, sticky="w", padx=5, pady=4)
+        ttk.Button(
+            marco_resumen,
+            text="Ver",
+            style="Accent.TButton",
+            command=lambda c=categoria, a=archivos: ver_archivos(c, a)
+        ).grid(row=fila, column=1, padx=5, pady=4)
+
+    marco_resumen.columnconfigure(0, weight=1)
+    ventana_resultados.lift()
 
 
 def examinar_carpeta(variable):
@@ -65,8 +158,25 @@ def comparar():
         messagebox.showerror("Error", str(error))
         return
 
+    inventario, separador, resumen = texto.partition("\n=== Resultado ===\n")
+    if not separador:
+        inventario = texto
+        resumen = ""
+
     resultado.delete("1.0", tk.END)
-    resultado.insert("1.0", texto)
+    resultado.insert("1.0", inventario)
+
+    categorias = {categoria: [] for categoria in nombres_categorias}
+    for linea in resumen.splitlines():
+        for categoria in categorias:
+            prefijo = prefijos_categorias[categoria]
+            if linea.startswith(prefijo):
+                categorias[categoria].append(
+                    linea[len(prefijo):].strip()
+                )
+                break
+
+    mostrar_resultados(categorias)
 
 
 ttk.Label(marco_controles, text="Carpeta 1").grid(

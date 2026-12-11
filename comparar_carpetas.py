@@ -49,38 +49,56 @@ def comparar_carpetas(carpeta1, carpeta2):
 
     resultado.append("")
     resultado.append("=== Resultado ===")
-    iguales = 0
-    diferentes = 0
-    solo_en_1 = 0
-    solo_en_2 = 0
+    archivos_que_son_iguales = 0
+    archivos_que_solo_existen_en_la_carpeta_1 = 0
+    archivos_que_solo_existen_en_la_carpeta_2 = 0
+    pendientes_1 = set(archivos1)
+    pendientes_2 = set(archivos2)
 
     if not archivos1 and not archivos2:
         resultado.append("No se encontraron archivos .json o .pdf en las carpetas.")
 
+    hashes_compartidos = set(hashes1.values()) & set(hashes2.values())
+    for hash_archivo in sorted(hashes_compartidos):
+        nombres_1 = [
+            nombre for nombre in archivos1
+            if nombre in pendientes_1 and hashes1[nombre] == hash_archivo
+        ]
+        nombres_2 = [
+            nombre for nombre in archivos2
+            if nombre in pendientes_2 and hashes2[nombre] == hash_archivo
+        ]
+        for nombre_1, nombre_2 in zip(nombres_1, nombres_2):
+            archivos_que_son_iguales += 1
+            pendientes_1.remove(nombre_1)
+            pendientes_2.remove(nombre_2)
+            resultado.append(
+                "IGUAL      carpeta 1: " + nombre_1
+                + " | carpeta 2: " + nombre_2
+            )
+
     for nombre in archivos1:
-        if nombre not in hashes2:
-            solo_en_1 += 1
-            resultado.append("SOLO EN 1  " + nombre)
-        elif hashes1[nombre] == hashes2[nombre]:
-            iguales += 1
-            resultado.append("IGUAL      " + nombre)
+        if nombre not in pendientes_1:
+            continue
+        if nombre in pendientes_2:
+            pendientes_1.remove(nombre)
+            pendientes_2.remove(nombre)
         else:
-            diferentes += 1
-            resultado.append("DIFERENTE  " + nombre)
-            resultado.append("     carpeta 1: " + hashes1[nombre][:16])
-            resultado.append("     carpeta 2: " + hashes2[nombre][:16])
+            archivos_que_solo_existen_en_la_carpeta_1 += 1
+            pendientes_1.remove(nombre)
+            resultado.append("SOLO EXISTE EN LA CARPETA 1: " + nombre)
 
     for nombre in archivos2:
-        if nombre not in hashes1:
-            solo_en_2 += 1
-            resultado.append("SOLO EN 2  " + nombre)
+        if nombre in pendientes_2:
+            archivos_que_solo_existen_en_la_carpeta_2 += 1
+            pendientes_2.remove(nombre)
+            resultado.append("SOLO EXISTE EN LA CARPETA 2: " + nombre)
 
     resultado.append("")
     resultado.append(
-        "Iguales: " + str(iguales)
-        + " | Diferentes: " + str(diferentes)
-        + " | Solo en carpeta 1: " + str(solo_en_1)
-        + " | Solo en carpeta 2: " + str(solo_en_2)
+        "Archivos que son iguales: " + str(archivos_que_son_iguales)
+        + " | Archivos que solo existen en la carpeta 1: " + str(archivos_que_solo_existen_en_la_carpeta_1)
+        + " | Archivos que solo existen en la carpeta 2: " + str(archivos_que_solo_existen_en_la_carpeta_2)
     )
     return "\n".join(resultado)
 
