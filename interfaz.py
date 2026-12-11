@@ -55,7 +55,37 @@ prefijos_categorias = {
 }
 
 
-def ver_archivos(categoria, archivos):
+def obtener_archivos_asociados(categoria, archivo, rutas_carpetas):
+    if categoria != "IGUAL":
+        indice_carpeta = 0 if categoria == "SOLO EN 1" else 1
+        return [
+            (
+                archivo,
+                os.path.join(rutas_carpetas[indice_carpeta], archivo),
+            )
+        ]
+
+    asociados = []
+    for elemento in archivo.split(" | "):
+        etiqueta, separador, nombre = elemento.partition(": ")
+        if not separador:
+            raise ValueError("No se pudo identificar el nombre del archivo.")
+
+        if etiqueta == "carpeta 1":
+            indice_carpeta = 0
+        elif etiqueta == "carpeta 2":
+            indice_carpeta = 1
+        else:
+            raise ValueError("No se pudo identificar la carpeta del archivo.")
+
+        asociados.append(
+            (nombre, os.path.join(rutas_carpetas[indice_carpeta], nombre))
+        )
+
+    return asociados
+
+
+def ver_archivos(categoria, archivos, rutas_carpetas):
     detalle = tk.Toplevel(ventana_resultados)
     detalle.title(nombres_categorias[categoria])
     detalle.geometry("720x350")
@@ -77,6 +107,7 @@ def ver_archivos(categoria, archivos):
         foreground="#1b2f62",
         selectbackground="#1b2f62",
         selectforeground="#FFFFFF",
+        selectmode=tk.EXTENDED,
         font=("Segoe UI", 10),
         relief="solid",
         borderwidth=1,
@@ -95,11 +126,85 @@ def ver_archivos(categoria, archivos):
     else:
         lista.insert(tk.END, "No hay archivos en esta categoría.")
 
+    def copiar_nombres():
+        seleccionados = lista.curselection()
+        if not seleccionados:
+            messagebox.showwarning(
+                "Sin selección",
+                "Selecciona uno o más archivos para copiar sus nombres.",
+                parent=detalle,
+            )
+            return
+
+        nombres = []
+        try:
+            for indice in seleccionados:
+                nombres.extend(
+                    nombre
+                    for nombre, _ in obtener_archivos_asociados(
+                        categoria,
+                        archivos[indice],
+                        rutas_carpetas,
+                    )
+                )
+        except ValueError as error:
+            messagebox.showerror("Error", str(error), parent=detalle)
+            return
+
+        detalle.clipboard_clear()
+        detalle.clipboard_append("\n".join(nombres))
+
+    def abrir_archivos_seleccionados():
+        seleccionados = lista.curselection()
+        if not seleccionados:
+            messagebox.showwarning(
+                "Sin selección",
+                "Selecciona uno o más archivos para abrirlos.",
+                parent=detalle,
+            )
+            return
+
+        try:
+            for indice in seleccionados:
+                for _, ruta in obtener_archivos_asociados(
+                    categoria,
+                    archivos[indice],
+                    rutas_carpetas,
+                ):
+                    os.startfile(ruta)
+        except (OSError, ValueError) as error:
+            messagebox.showerror(
+                "No se pudo abrir el archivo",
+                str(error),
+                parent=detalle,
+            )
+
+    lista.bind(
+        "<Double-Button-1>",
+        lambda evento: abrir_archivos_seleccionados(),
+    )
+
+    marco_acciones = ttk.Frame(detalle, padding=(10, 0, 10, 10))
+    marco_acciones.pack(fill="x")
+    estado_acciones = tk.NORMAL if archivos else tk.DISABLED
+    ttk.Button(
+        marco_acciones,
+        text="Copiar nombres",
+        command=copiar_nombres,
+        state=estado_acciones,
+    ).pack(side="right", padx=(5, 0))
+    ttk.Button(
+        marco_acciones,
+        text="Abrir seleccionados",
+        command=abrir_archivos_seleccionados,
+        state=estado_acciones,
+    ).pack(side="right")
+
     detalle.update_idletasks()
     detalle.lift()
 
 
-def mostrar_resultados(categorias):
+def mostrar_resultados(categorias, rutas_carpetas):
     global ventana_resultados
 
     if ventana_resultados is not None and ventana_resultados.winfo_exists():
@@ -128,7 +233,8 @@ def mostrar_resultados(categorias):
             marco_resumen,
             text="Ver",
             style="Accent.TButton",
-            command=lambda c=categoria, a=archivos: ver_archivos(c, a)
+            command=lambda c=categoria, a=archivos, r=rutas_carpetas:
+                ver_archivos(c, a, r)
         ).grid(row=fila, column=1, padx=5, pady=4)
 
     marco_resumen.columnconfigure(0, weight=1)
@@ -176,7 +282,7 @@ def comparar():
                 )
                 break
 
-    mostrar_resultados(categorias)
+    mostrar_resultados(categorias, (ruta1, ruta2))
 
 
 ttk.Label(marco_controles, text="Carpeta 1").grid(
